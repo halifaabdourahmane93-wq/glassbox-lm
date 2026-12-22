@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GLASSBOX·LM — Trainable Transformer, Logit Lens &amp; Live Mechanistic Interpretability</title>
+  <meta name="description" content="A real GPT-2 Pre-LN Transformer built from scratch with zero dependencies: live in-browser training, Logit Lens layer decoding, real-time attention head ablation (KL-divergence), live 2D embedding PCA, and Float32 weight crystallization.">
+  <meta name="theme-color" content="#070a10">
+  <meta property="og:title" content="GLASSBOX·LM — Crack Open a Live Transformer Brain">
+  <meta property="og:description" content="Train a real Transformer from scratch in your browser, decode its thoughts layer-by-layer with Logit Lens, perform causal head ablation, and watch embeddings self-organize live.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/preview-studio.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070a10'/%3E%3Crect x='10' y='10' width='44' height='44' rx='9' fill='none' stroke='%23f59e0b' stroke-width='3'/%3E%3Ccircle cx='24' cy='24' r='4.5' fill='%23f59e0b'/%3E%3Ccircle cx='40' cy='24' r='4.5' fill='%2322d3ee'/%3E%3Ccircle cx='24' cy='40' r='4.5' fill='%2310b981'/%3E%3Ccircle cx='40' cy='40' r='4.5' fill='%23fb7185'/%3E%3Cpath d='M24 24L40 40M40 24L24 40' stroke='%23f1efe9' stroke-opacity='.5' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div>
+        <h1 class="brand__title">GLASSBOX<span class="dot">·</span>LM</h1>
+        <p class="brand__meta">
+          <span id="meta-params">—</span> params ·
+          <span id="meta-arch">2L · 4H · 40d</span> ·
+          <span id="meta-vocab">—</span> tokens ·
+          <span id="meta-step">step 0</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="corpus-bar" role="toolbar" focusgroup="toolbar wrap" aria-label="Corpora and models">
+      <button type="button" class="seg" data-corpus="code" aria-pressed="true">JavaScript</button>
+      <button type="button" class="seg" data-corpus="shakespeare" aria-pressed="false">Shakespeare</button>
+      <button type="button" class="seg" data-corpus="manifesto" aria-pressed="false">Systems</button>
+      <button type="button" class="seg" data-corpus="custom" aria-pressed="false">Custom Text</button>
+    </div>
+
+    <div class="topbar__actions" role="toolbar" focusgroup="toolbar wrap" aria-label="Studio actions">
+      <button type="button" id="btn-train-toggle" class="btn btn--amber">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>
+        <span>Train Live</span>
+      </button>
+      <button type="button" id="btn-scratch" class="btn btn--ghost" title="Reset every parameter to random Gaussian noise and watch the Transformer learn from scratch">
+        From Scratch
+      </button>
+      <button type="button" id="btn-export" class="btn btn--icon" aria-label="Export JSON checkpoint" title="Export quantized checkpoint (.json)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" fill="none"/></svg>
+      </button>
+      <label class="btn btn--icon" title="Import JSON checkpoint (.json)" aria-label="Import JSON checkpoint">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 19h14" fill="none"/></svg>
+        <input id="file-import" type="file" accept=".json,application/json" class="sr-only">
+      </label>
+      <button type="button" id="btn-guide" class="btn btn--icon" aria-label="Architecture and technical guide" title="Architecture &amp; Math (?)">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1.1.8-1.1 1.6v.4" fill="none"/><circle cx="12" cy="16.9" r=".7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT / PRIMARY COLUMN: Prompt, Attention X-Ray, Logit Lens -->
+    <section class="col col--main">
+      <article class="panel panel--prompt">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">01</span>
+            <h2>Autoregressive Stream &amp; Multiverse</h2>
+          </div>
+          <div class="prompt-controls">
+            <button type="button" id="btn-step" class="btn btn--sm btn--outline" title="Sample exactly 1 next token and trace its full forward pass">+1 Token</button>
+            <button type="button" id="btn-stream" class="btn btn--sm btn--cyan" aria-pressed="false" title="Start or stop continuous autoregressive decoding">Generate</button>
+            <button type="button" id="btn-reset-prompt" class="btn btn--sm btn--ghost" title="Reset to the default prompt">Reset</button>
+          </div>
+        </div>
+
+        <label for="prompt-input" class="sr-only">Context prompt fed into the Transformer</label>
+        <textarea id="prompt-input" class="prompt-box" rows="3" spellcheck="false" placeholder="Type any context or press +1 Token…"></textarea>
+
+        <div class="sampling-bar">
+          <label class="slider-field">
+            <span>Temperature <strong id="val-temp">0.70</strong></span>
+            <input id="slider-temp" type="range" min="0.1" max="2.0" step="0.05" value="0.70">
+          </label>
+          <label class="slider-field">
+            <span>Top-P <strong id="val-topp">0.92</strong></span>
+            <input id="slider-topp" type="range" min="0.2" max="1.0" step="0.02" value="0.92">
+          </label>
+          <div class="telemetry-mini">
+            <span>Entropy <strong id="stat-entropy">—</strong></span>
+            <span>Context <strong id="stat-ctx">0/40</strong></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel panel--xray">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">02</span>
+            <h2>Causal Attention X-Ray</h2>
+          </div>
+          <div class="xray-controls">
+            <div class="pill-group" role="group" aria-label="Display mode">
+              <button type="button" class="pill" data-xray-view="arcs" aria-pressed="true">Flow</button>
+              <button type="button" class="pill" data-xray-view="matrix" aria-pressed="false">Matrix T×T</button>
+            </div>
+            <div class="pill-group" role="group" aria-label="Transformer layer">
+              <button type="button" class="pill" data-layer="0" aria-pressed="true">L0</button>
+              <button type="button" class="pill" data-layer="1" aria-pressed="false">L1</button>
+            </div>
+            <div class="pill-group" role="group" aria-label="Attention head filter">
+              <button type="button" class="pill" data-head="-1" aria-pressed="true">All</button>
+              <button type="button" class="pill pill--h0" data-head="0" aria-pressed="false">H0</button>
+              <button type="button" class="pill pill--h1" data-head="1" aria-pressed="false">H1</button>
+              <button type="button" class="pill pill--h2" data-head="2" aria-pressed="false">H2</button>
+              <button type="button" class="pill pill--h3" data-head="3" aria-pressed="false">H3</button>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-wrap canvas-wrap--xray">
+          <canvas id="canvas-xray" aria-label="Interactive visualization of causal attention weights between tokens"></canvas>
+        </div>
+        <p class="panel__foot">Click any token in the stream (or hover cells in Matrix mode) to inspect its exact causal attention pathways.</p>
+      </article>
+
+      <article class="panel panel--lens">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">03</span>
+            <h2>Logit Lens — Layer-by-Layer Thought Decoder</h2>
+          </div>
+          <span class="badge">Residual Stream → lnF · lmHead</span>
+        </div>
+        <div id="logit-lens-rows" class="lens-grid" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <!-- RIGHT COLUMN: Next-Token Multiverse, Brain Surgery, Live Training / PCA / Weights -->
+    <section class="col col--side">
+      <article class="panel panel--probs">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">04</span>
+            <h2>Next Token (Click to Fork Timeline)</h2>
+          </div>
+          <span id="kl-badge" class="kl-badge" hidden>Δ KL <strong id="val-kl">0.00</strong> nats</span>
+        </div>
+        <div id="prob-bars" class="prob-list"></div>
+      </article>
+
+      <article class="panel panel--surgery">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">05</span>
+            <h2>Brain Surgery &amp; Causal Circuits</h2>
+          </div>
+          <div class="surgery-actions">
+            <button type="button" id="btn-causal-scan" class="btn btn--xs btn--outline" title="Run a live 8-head counterfactual ablation sweep to measure each head's exact causal Δ KL impact">Causal Scan</button>
+            <button type="button" id="btn-heal" class="btn btn--xs btn--ghost" hidden>Restore All</button>
+          </div>
+        </div>
+        <div id="head-grid" class="head-grid"></div>
+        <div class="mlp-row">
+          <button type="button" class="mlp-switch" data-mlp="0" aria-pressed="true">
+            <span>L0 · MLP</span><em id="mlp-stat-0">112 GELU</em>
+          </button>
+          <button type="button" class="mlp-switch" data-mlp="1" aria-pressed="true">
+            <span>L1 · MLP</span><em id="mlp-stat-1">112 GELU</em>
+          </button>
+        </div>
+        <div class="canvas-wrap canvas-wrap--mlp">
+          <canvas id="canvas-mlp" aria-label="Live GELU neuron activations in the selected MLP block"></canvas>
+        </div>
+      </article>
+
+      <article class="panel panel--lab">
+        <div class="panel__head">
+          <div class="panel__title">
+            <span class="kicker">06</span>
+            <h2>Internal Telemetry Lab</h2>
+          </div>
+          <div class="pill-group" role="tablist" aria-label="Lab inspector tabs">
+            <button type="button" role="tab" class="pill" data-tab="loss" aria-selected="true">Loss</button>
+            <button type="button" role="tab" class="pill" data-tab="pca" aria-selected="false">PCA 2D</button>
+            <button type="button" role="tab" class="pill" data-tab="weights" aria-selected="false">Weights</button>
+            <button type="button" role="tab" class="pill" data-tab="custom" aria-selected="false">Corpus</button>
+          </div>
+        </div>
+
+        <div class="lab-pane" data-pane="loss">
+          <div class="kpi-strip">
+            <div><span>Loss</span><strong id="kpi-loss">—</strong></div>
+            <div><span>Perplexity</span><strong id="kpi-ppl">—</strong></div>
+            <div><span>|∇W|</span><strong id="kpi-grad">—</strong></div>
+            <div><span>Throughput</span><strong id="kpi-tps">—</strong></div>
+          </div>
+          <div class="canvas-wrap canvas-wrap--loss">
+            <canvas id="canvas-loss" aria-label="Real-time training cross-entropy loss chart"></canvas>
+          </div>
+          <div id="evo-feed" class="evo-feed"></div>
+        </div>
+
+        <div class="lab-pane" data-pane="pca" hidden>
+          <div class="canvas-wrap canvas-wrap--pca">
+            <canvas id="canvas-pca" aria-label="Live 2D PCA projection of token embeddings"></canvas>
+          </div>
+          <div class="pca-legend">
+            <span><i class="swatch swatch--amber"></i>Vowels</span>
+            <span><i class="swatch swatch--ivory"></i>Consonants</span>
+            <span><i class="swatch swatch--cyan"></i>Syntax</span>
+            <span><i class="swatch swatch--emerald"></i>Digits</span>
+            <span><i class="swatch swatch--rose"></i>Whitespace</span>
+          </div>
+        </div>
+
+        <div class="lab-pane" data-pane="weights" hidden>
+          <div class="weight-select-row">
+            <label for="weight-select" class="sr-only">Weight matrix to inspect</label>
+            <select id="weight-select" class="select">
+              <option value="wte">wte · Token Embeddings</option>
+              <option value="L0.attn.wqkv" selected>L0.attn.wqkv · Q/K/V Projections</option>
+              <option value="L0.mlp.w1">L0.mlp.w1 · Layer 0 MLP Neurons</option>
+              <option value="L1.attn.wqkv">L1.attn.wqkv · Q/K/V Projections</option>
+              <option value="L1.mlp.w1">L1.mlp.w1 · Layer 1 MLP Neurons</option>
+              <option value="lmHead">lmHead · Output Unembedding</option>
+            </select>
+            <span class="weight-scale"><span>−</span><i></i><span>+</span></span>
+          </div>
+          <div class="canvas-wrap canvas-wrap--weights">
+            <canvas id="canvas-weights" aria-label="Live Float32 weight matrix heatmap"></canvas>
+          </div>
+        </div>
+
+        <div class="lab-pane" data-pane="custom" hidden>
+          <label for="custom-corpus" class="custom-label">Paste any text (source code, prose, chat logs, lyrics) — the Transformer adapts its vocabulary and trains live right in your browser:</label>
+          <textarea id="custom-corpus" class="custom-box" rows="6" spellcheck="false" placeholder="Paste at least ~200 characters of custom text here…"></textarea>
+          <div class="custom-actions">
+            <button type="button" id="btn-train-custom" class="btn btn--amber btn--sm">Initialize &amp; Train on This Text</button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <p id="status" class="toast" role="status"></p>
+
+  <dialog id="guide-dialog" closedby="any" aria-labelledby="guide-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="guide-title">Inside GLASSBOX·LM</h2>
+        <button class="btn btn--xs btn--ghost" value="close" aria-label="Close">✕</button>
+      </div>
+      <p><strong>GLASSBOX·LM</strong> is a complete <em>GPT-2 Pre-LN</em> Transformer engine built from scratch in pure JavaScript (<code>Float32Array</code>) with zero dependencies — no PyTorch, no TensorFlow.js, no ONNX, and no backend.</p>
+      <ul class="spec-list">
+        <li><strong>Mathematically Verified Autograd:</strong> every analytical derivative (LayerNorm, QKV, Causal Multi-Head Attention, GELU, Cross-Entropy, AdamW) is verified against central finite differences in <code>tests/engine.test.mjs</code>.</li>
+        <li><strong>Live Logit Lens:</strong> projects the intermediate residual stream after every sublayer (<code>Embedding → L0·Attn → L0·MLP → L1·Attn → L1·MLP</code>) through <code>lnF + lmHead</code> so you watch the model form its prediction step by step.</li>
+        <li><strong>Brain Surgery &amp; Causal Scan:</strong> silence any attention head or MLP block and inspect the exact Kullback-Leibler shift <code>D_KL(P_base ‖ P_ablated)</code>, or run a 1-click counterfactual ablation sweep across all 8 heads.</li>
+        <li><strong>Live Embedding Self-Organization (2D PCA):</strong> click <em>From Scratch</em> and open <em>PCA 2D</em> to watch vowels, syntax brackets, digits, and whitespace migrate out of Gaussian noise into semantic clusters.</li>
+        <li><strong>Zero-Dependency Node.js CLI:</strong> train models, sample text, and run Logit Lens + head ablation right in your terminal via <code>node cli.mjs inspect</code>.</li>
+      </ul>
+      <div class="dialog-foot">
+        <span class="kbd-hint">Shortcuts: <kbd>Space</kbd> +1 Token · <kbd>T</kbd> Train/Pause · <kbd>?</kbd> Guide</span>
+        <button class="btn btn--sm btn--amber" value="close" autofocus>Got it</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

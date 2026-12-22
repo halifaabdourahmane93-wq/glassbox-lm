@@ -1,0 +1,27 @@
+{
+  "name": "glassbox-lm",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-dependency GPT-2 Pre-LN Transformer engine & real-time Mechanistic Interpretability Studio (Logit Lens, Head Ablation KL-Divergence, Live Embedding PCA, Weight Matrix Crystallizer & Node.js CLI).",
+  "bin": {
+    "glassbox-lm": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs",
+    "pretrain": "node scripts/pretrain.mjs",
+    "cli": "node cli.mjs"
+  },
+  "keywords": [
+    "transformer",
+    "llm",
+    "mechanistic-interpretability",
+    "logit-lens",
+    "autograd",
+    "deep-learning",
+    "zero-dependency",
+    "javascript",
+    "web-worker",
+    "ai"
+  ],
+  "license": "MIT"
+}
