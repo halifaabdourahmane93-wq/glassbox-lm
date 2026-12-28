@@ -6,10 +6,10 @@
 // 5. GELU MLP Neuron Activation Strip
 
 export const HEAD_COLORS = [
-  { hex: '#f59e0b', rgb: '245, 158, 11', name: 'Ambre' },
-  { hex: '#22d3ee', rgb: '34, 211, 238', name: 'Cyan' },
-  { hex: '#10b981', rgb: '16, 185, 129', name: 'Émeraude' },
-  { hex: '#fb7185', rgb: '251, 113, 133', name: 'Corail' },
+  { hex: '#D99B26', rgb: '217, 155, 38', name: 'Amber' },
+  { hex: '#C4C4C4', rgb: '196, 196, 196', name: 'Silver' },
+  { hex: '#26A69A', rgb: '38, 166, 154', name: 'Teal' },
+  { hex: '#EF5350', rgb: '239, 83, 80', name: 'Red' },
 ];
 
 const VOWELS = new Set(Array.from('aeiouyAEIOUYàâäéèêëïîôöùûüœæ'));
@@ -17,11 +17,11 @@ const DIGITS = new Set(Array.from('0123456789'));
 const SYNTAX = new Set(Array.from('{}()[]<>;:,."\'=+-*/!&|^%?_@#\\'));
 
 function tokenCategoryColor(ch) {
-  if (ch === ' ' || ch === '\n' || ch === '\t') return '#fb7185';
-  if (DIGITS.has(ch)) return '#10b981';
-  if (SYNTAX.has(ch)) return '#22d3ee';
-  if (VOWELS.has(ch)) return '#f59e0b';
-  return '#e2e8f0';
+  if (ch === ' ' || ch === '\n' || ch === '\t') return '#EF5350';
+  if (DIGITS.has(ch)) return '#26A69A';
+  if (SYNTAX.has(ch)) return '#8A8A8A';
+  if (VOWELS.has(ch)) return '#D99B26';
+  return '#EAEAEA';
 }
 
 function prepCanvas(canvas) {
@@ -43,7 +43,8 @@ function prepCanvas(canvas) {
 // ---------------------------------------------------------------------------
 export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
   const { ctx, w, h } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fillRect(0, 0, w, h);
 
   if (!trace || !trace.tokens.length) return { tokenRects: [] };
 
@@ -77,7 +78,7 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
     const accent = headFilter >= 0 ? HEAD_COLORS[headFilter % HEAD_COLORS.length] : HEAD_COLORS[0];
 
     // Subtle background grid
-    ctx.fillStyle = 'rgba(255,255,255,0.02)';
+    ctx.fillStyle = '#161616';
     ctx.fillRect(ox, oy, gridW, gridW);
 
     for (let i = 0; i < T; i++) {
@@ -128,11 +129,11 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
       ctx.font = '500 11px "JetBrains Mono", monospace';
       const tw = ctx.measureText(tip).width + 16;
       const tx = Math.min(w - tw - 8, Math.max(8, ox + gridW - tw));
-      ctx.fillStyle = 'rgba(11, 15, 24, 0.92)';
+      ctx.fillStyle = '#121212';
       ctx.fillRect(tx, oy + 6, tw, 24);
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.strokeStyle = '#525252';
       ctx.strokeRect(tx, oy + 6, tw, 24);
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#EAEAEA';
       ctx.textAlign = 'left';
       ctx.fillText(tip, tx + 8, oy + 18);
     }
@@ -158,10 +159,10 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
   for (let i = 0; i < T; i++) if (norms[i] > maxNorm) maxNorm = norms[i];
 
   // Draw faint causal arcs for all non-selected heads/tokens in background,
-  // and bold luminous arcs from selected query token `qIdx` back to keys `j <= qIdx`!
+  // and bold arcs from selected query token `qIdx` back to keys `j <= qIdx`.
   const heads = headFilter >= 0 ? [headFilter] : Array.from({ length: nHeads }, (_, i) => i);
 
-  // Subtle ambient background flows across the sequence
+  // Subtle background flows across the sequence
   for (const hIdx of heads) {
     if (headMask && headMask[layer][hIdx] < 0.5) continue;
     const mat = layerAttns[hIdx];
@@ -185,7 +186,7 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
     }
   }
 
-  // Primary luminous arcs for the selected query token qIdx
+  // Primary arcs for the selected query token qIdx
   const qx = padX + (qIdx + 0.5) * slotW;
   const keyWeights = new Float32Array(T);
   const topArcs = [];
@@ -246,7 +247,7 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
       by -= th + 4;
     }
     placed.push({ bx, by, tw });
-    ctx.fillStyle = 'rgba(7, 10, 16, 0.92)';
+    ctx.fillStyle = '#121212';
     ctx.fillRect(bx - tw / 2, by - th / 2, tw, th);
     ctx.strokeStyle = `rgba(${arc.col.rgb}, 0.65)`;
     ctx.lineWidth = 0.85;
@@ -274,36 +275,36 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
 
     // Residual energy bar underneath
     const barH = Math.max(2, (norms[i] / maxNorm) * 14);
-    ctx.fillStyle = isQ ? '#f59e0b' : isFuture ? 'rgba(148,163,184,0.12)' : `rgba(34, 211, 238, ${0.18 + kw * 0.7})`;
+    ctx.fillStyle = isQ ? '#D99B26' : isFuture ? '#262626' : `rgba(196, 196, 196, ${0.22 + kw * 0.68})`;
     ctx.fillRect(cx - Math.max(1.5, chipW * 0.18), y + chipH + 5, Math.max(3, chipW * 0.36), barH);
 
     // Chip background
     ctx.fillStyle = isQ
-      ? 'rgba(245, 158, 11, 0.24)'
+      ? 'rgba(217, 155, 38, 0.20)'
       : isFuture
-        ? 'rgba(255, 255, 255, 0.02)'
-        : `rgba(255, 255, 255, ${0.04 + kw * 0.22})`;
+        ? '#121212'
+        : `rgba(255, 255, 255, ${0.03 + kw * 0.14})`;
     ctx.strokeStyle = isQ
-      ? '#f59e0b'
+      ? '#D99B26'
       : kw > 0.14
-        ? `rgba(245, 158, 11, ${0.35 + kw * 0.65})`
-        : 'rgba(255, 255, 255, 0.08)';
+        ? `rgba(217, 155, 38, ${0.35 + kw * 0.65})`
+        : '#262626';
     ctx.lineWidth = isQ ? 1.5 : 1;
 
     ctx.beginPath();
-    ctx.roundRect(x, y, chipW, chipH, 6);
+    ctx.roundRect(x, y, chipW, chipH, 2);
     ctx.fill();
     ctx.stroke();
 
     // Token glyph
-    ctx.fillStyle = isQ ? '#fef3c7' : isFuture ? 'rgba(148,163,184,0.32)' : '#f1f5f9';
+    ctx.fillStyle = isQ ? '#EAEAEA' : isFuture ? '#595959' : '#EAEAEA';
     ctx.fillText(tokenizer.tokenLabel(trace.tokens[i]), cx, y + chipH / 2 + 0.5);
   }
 
   // Top legend inside canvas
   ctx.font = '500 10.5px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.58)';
+  ctx.fillStyle = '#8A8A8A';
   const qLbl = tokenizer.tokenLabel(trace.tokens[qIdx]);
   ctx.fillText(`QUERY #${qIdx} "${qLbl}" · LAYER L${layer} · ${headFilter >= 0 ? `HEAD H${headFilter}` : 'ALL ACTIVE HEADS'}`, 14, 15);
 
@@ -315,7 +316,8 @@ export function drawAttentionXRay(canvas, trace, tokenizer, opts) {
 // ---------------------------------------------------------------------------
 export function drawEmbeddingPCA(canvas, pca, tokenizer, highlightIds = []) {
   const { ctx, w, h } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fillRect(0, 0, w, h);
   if (!pca || !pca.points.length) return;
 
   const pad = 26;
@@ -325,7 +327,7 @@ export function drawEmbeddingPCA(canvas, pca, tokenizer, highlightIds = []) {
   const ry = (h - pad * 2 - 14) / 2;
 
   // Crosshair axes
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.strokeStyle = '#222222';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(pad, cy); ctx.lineTo(w - pad, cy);
@@ -348,9 +350,9 @@ export function drawEmbeddingPCA(canvas, pca, tokenizer, highlightIds = []) {
     if (isHi) {
       ctx.beginPath();
       ctx.arc(x, y, 12, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.fillStyle = 'rgba(217, 155, 38, 0.14)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+      ctx.strokeStyle = '#D99B26';
       ctx.lineWidth = 1.25;
       ctx.stroke();
     }
@@ -361,14 +363,14 @@ export function drawEmbeddingPCA(canvas, pca, tokenizer, highlightIds = []) {
     ctx.fill();
 
     ctx.font = `${isHi ? '700 11px' : '500 9.5px'} "JetBrains Mono", monospace`;
-    ctx.fillStyle = isHi ? '#ffffff' : col;
+    ctx.fillStyle = isHi ? '#EAEAEA' : col;
     ctx.fillText(lbl, x, y - 9);
   }
 
   // Variance badge
   ctx.font = '500 10px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(226,232,240,0.55)';
+  ctx.fillStyle = '#8A8A8A';
   ctx.fillText(`PC1 + PC2 · ${(pca.explainedRatio * 100).toFixed(1)}% variance`, 10, 13);
 }
 
@@ -378,7 +380,8 @@ export function drawEmbeddingPCA(canvas, pca, tokenizer, highlightIds = []) {
 const offscreen = document.createElement('canvas');
 export function drawWeightHeatmap(canvas, matrix) {
   const { ctx, w, h } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fillRect(0, 0, w, h);
   if (!matrix || !matrix.data || !matrix.rows || !matrix.cols) return;
 
   const { rows, cols, data } = matrix;
@@ -403,15 +406,15 @@ export function drawWeightHeatmap(canvas, matrix) {
     const mag = Math.min(1, Math.pow(Math.abs(v), 0.72));
     const idx = i * 4;
     if (v >= 0) {
-      // obsidian -> blazing amber-gold
-      px[idx] = Math.round(11 + mag * 240);
-      px[idx + 1] = Math.round(14 + mag * 156);
-      px[idx + 2] = Math.round(22 + mag * 14);
+      // matte charcoal #0E0E0E -> matte amber #D99B26
+      px[idx] = Math.round(14 + mag * 203);
+      px[idx + 1] = Math.round(14 + mag * 141);
+      px[idx + 2] = Math.round(14 + mag * 24);
     } else {
-      // obsidian -> electric cyan
-      px[idx] = Math.round(11 + mag * 24);
-      px[idx + 1] = Math.round(14 + mag * 195);
-      px[idx + 2] = Math.round(22 + mag * 224);
+      // matte charcoal #0E0E0E -> matte teal #26A69A
+      px[idx] = Math.round(14 + mag * 24);
+      px[idx + 1] = Math.round(14 + mag * 152);
+      px[idx + 2] = Math.round(14 + mag * 140);
     }
     px[idx + 3] = 255;
   }
@@ -423,12 +426,12 @@ export function drawWeightHeatmap(canvas, matrix) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(offscreen, padX, padT, w - padX * 2, h - padT - padB);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.strokeStyle = '#262626';
   ctx.lineWidth = 1;
   ctx.strokeRect(padX, padT, w - padX * 2, h - padT - padB);
 
   ctx.font = '500 10px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(226,232,240,0.65)';
+  ctx.fillStyle = '#8A8A8A';
   ctx.textAlign = 'left';
   ctx.fillText(`${matrix.name} [${rows}×${cols}]`, padX, 13);
   ctx.textAlign = 'right';
@@ -440,7 +443,8 @@ export function drawWeightHeatmap(canvas, matrix) {
 // ---------------------------------------------------------------------------
 export function drawLossChart(canvas, history, vocabSize = 64) {
   const { ctx, w, h } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fillRect(0, 0, w, h);
 
   const padL = 34, padR = 14, padT = 18, padB = 22;
   const gw = w - padL - padR;
@@ -449,13 +453,13 @@ export function drawLossChart(canvas, history, vocabSize = 64) {
 
   // Horizontal grid lines
   ctx.font = '400 9.5px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(148,163,184,0.55)';
+  ctx.fillStyle = '#8A8A8A';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
   for (let i = 0; i <= 3; i++) {
     const val = (maxLoss * (3 - i)) / 3;
     const y = padT + (gh * i) / 3;
-    ctx.strokeStyle = 'rgba(255,255,255,0.055)';
+    ctx.strokeStyle = '#222222';
     ctx.beginPath();
     ctx.moveTo(padL, y); ctx.lineTo(w - padR, y);
     ctx.stroke();
@@ -467,24 +471,19 @@ export function drawLossChart(canvas, history, vocabSize = 64) {
   const randY = padT + (1 - randLoss / maxLoss) * gh;
   ctx.save();
   ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = 'rgba(251, 113, 133, 0.35)';
+  ctx.strokeStyle = '#EF5350';
   ctx.beginPath();
   ctx.moveTo(padL, randY); ctx.lineTo(w - padR, randY);
   ctx.stroke();
   ctx.restore();
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(251, 113, 133, 0.7)';
+  ctx.fillStyle = '#EF5350';
   ctx.fillText(`random baseline ln(V)=${randLoss.toFixed(2)}`, padL + 4, randY - 8);
 
   if (!history.length) return;
 
   const minS = history[0].step;
   const maxS = Math.max(minS + 1, history[history.length - 1].step);
-
-  // Gradient fill under loss curve
-  const grad = ctx.createLinearGradient(0, padT, 0, padT + gh);
-  grad.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
-  grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
 
   ctx.beginPath();
   history.forEach((pt, idx) => {
@@ -495,27 +494,27 @@ export function drawLossChart(canvas, history, vocabSize = 64) {
   });
 
   // Stroke
-  ctx.strokeStyle = '#f59e0b';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#D99B26';
+  ctx.lineWidth = 1.75;
   ctx.stroke();
 
-  // Fill
+  // Flat matte fill under loss curve
   const lastX = padL + ((history[history.length - 1].step - minS) / (maxS - minS)) * gw;
   const lastY = padT + (1 - Math.min(maxLoss, history[history.length - 1].loss) / maxLoss) * gh;
   ctx.lineTo(lastX, padT + gh);
   ctx.lineTo(padL, padT + gh);
   ctx.closePath();
-  ctx.fillStyle = grad;
+  ctx.fillStyle = 'rgba(217, 155, 38, 0.14)';
   ctx.fill();
 
   // Live dot
   ctx.beginPath();
-  ctx.arc(lastX, lastY, 3.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#fef3c7';
+  ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#EAEAEA';
   ctx.fill();
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(226,232,240,0.6)';
+  ctx.fillStyle = '#8A8A8A';
   ctx.fillText(`step ${history[history.length - 1].step}`, w - padR, h - 8);
 }
 
@@ -524,7 +523,8 @@ export function drawLossChart(canvas, history, vocabSize = 64) {
 // ---------------------------------------------------------------------------
 export function drawMlpNeurons(canvas, activations) {
   const { ctx, w, h } = prepCanvas(canvas);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0E0E0E';
+  ctx.fillRect(0, 0, w, h);
   if (!activations || !activations.length) return { activeRatio: 0 };
 
   const n = activations.length;
@@ -542,12 +542,12 @@ export function drawMlpNeurons(canvas, activations) {
     const v = activations[i] / maxA;
     const barH = Math.abs(v) * (v >= 0 ? midY - 4 : h - midY - 4);
     ctx.fillStyle = v >= 0
-      ? `rgba(245, 158, 11, ${0.22 + Math.min(1, v) * 0.78})`
-      : `rgba(34, 211, 238, ${0.25 + Math.min(1, -v) * 0.7})`;
+      ? `rgba(217, 155, 38, ${0.22 + Math.min(1, v) * 0.78})`
+      : `rgba(38, 166, 154, ${0.22 + Math.min(1, -v) * 0.72})`;
     const y = v >= 0 ? midY - barH : midY;
     ctx.fillRect(i * bw, y, Math.max(1, bw - 0.6), Math.max(1.5, barH));
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = '#222222';
   ctx.fillRect(0, midY, w, 1);
 
   return { activeRatio: active / n };
