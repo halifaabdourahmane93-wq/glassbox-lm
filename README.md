@@ -2,13 +2,13 @@
 
 > **A complete GPT-2 Pre-LN Transformer built from scratch in pure JavaScript (`Float32Array`) with zero dependencies — paired with a real-time Mechanistic Interpretability Studio and ANSI-colored Node.js CLI.**
 
-[![Verify Autograd & Deploy GitHub Pages](https://github.com/halifaabdourahmane93-wq/glassbox-lm/actions/workflows/deploy.yml/badge.svg)](https://github.com/halifaabdourahmane93-wq/glassbox-lm/actions/workflows/deploy.yml)
+[![Verify Autograd & Deploy GitHub Pages](https://github.com/Cannis-Majoris/glassbox-lm/actions/workflows/deploy.yml/badge.svg)](https://github.com/Cannis-Majoris/glassbox-lm/actions/workflows/deploy.yml)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-10b981)
 ![Pure ES Modules](https://img.shields.io/badge/runtime-Browser%20%2B%20Node%2022-22d3ee)
 ![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b)
 
 ### Live Interactive Studio
-**[Launch GLASSBOX·LM Live on GitHub Pages →](https://halifaabdourahmane93-wq.github.io/glassbox-lm/)**
+**[Launch GLASSBOX·LM Live on GitHub Pages →](https://cannis-majoris.github.io/glassbox-lm/)**
 
 ![GLASSBOX-LM Live Studio](assets/preview-studio.png)
 
@@ -148,7 +148,7 @@ glassbox-lm/
 No install step or bundler required — serve the directory with any static server:
 
 ```bash
-git clone https://github.com/halifaabdourahmane93-wq/glassbox-lm.git
+git clone https://github.com/Cannis-Majoris/glassbox-lm.git
 cd glassbox-lm
 npm test
 python3 -m http.server 8090
